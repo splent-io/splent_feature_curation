@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_curation"
-version = "0.0.1"
+version = "0.1.0"
 description = "The review queue of a hub: the datasets its policy sends to review before they are published, and the withdrawals their owners ask for"
 readme = "README.md"
 requires-python = ">=3.13"
