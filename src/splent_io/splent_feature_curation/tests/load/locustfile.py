@@ -8,11 +8,11 @@ class SplentFeatureCurationBehavior(TaskSet):
 
     @task
     def index(self):
-        # 200 when the route is public, 302 when it requires login.
+        # The queue is the reviewers': a visitor is sent to sign in (302).
         with self.client.get(
-            "/curation", allow_redirects=False, catch_response=True
+            "/admin/curation", allow_redirects=False, catch_response=True
         ) as response:
-            if response.status_code in (200, 302):
+            if response.status_code in (200, 302, 403):
                 response.success()
             else:
                 response.failure(

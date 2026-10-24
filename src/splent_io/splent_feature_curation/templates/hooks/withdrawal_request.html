@@ -1,0 +1,49 @@
+{#- The owner of a published dataset asks for its withdrawal (curation). -#}
+{% from "dataset/_icons.html" import icon %}
+{% if pending %}
+<span class="badge text-bg-warning align-self-center" title="{{ _('A curator decides on it') }}">{{ _('Withdrawal asked for') }}</span>
+<form method="POST" action="{{ url_for('curation.cancel_withdrawal_request', dataset_id=dataset.id) }}" class="d-inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-sm btn-light">{{ _('Take the request back') }}</button>
+</form>
+{% else %}
+<button type="button" class="btn btn-sm btn-outline-danger"
+        data-bs-toggle="modal" data-bs-target="#requestWithdrawalModal">
+    {{ icon('slash', size=16, class_='me-1') }}{{ _('Ask for its withdrawal') }}
+</button>
+<div class="modal fade" id="requestWithdrawalModal" tabindex="-1" aria-labelledby="requestWithdrawalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="requestWithdrawalLabel">{{ _('Ask for this dataset to be withdrawn') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Close') }}"></button>
+            </div>
+            <form method="POST" action="{{ url_for('curation.request_withdrawal', dataset_id=dataset.id) }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <p class="small">
+                        {{ _('A curator reads why, and withdraws it or not. Withdrawn, its DOI stays and shows how to cite it and why it went; its files are no longer served. You are told by mail.') }}
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label" for="requestWithdrawalCode">{{ _('Kind of reason') }}</label>
+                        <select class="form-select" name="code" id="requestWithdrawalCode">
+                            {% for code, label in withdrawal_reasons %}
+                            <option value="{{ code }}"{% if code == 'author_request' %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label" for="requestWithdrawalReason">{{ _('Why') }}</label>
+                        <textarea class="form-control" name="reason" id="requestWithdrawalReason" rows="3" maxlength="500" required></textarea>
+                        <div class="form-text">{{ _('Its tombstone may show it, as you write it.') }}</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-danger">{{ _('Ask for it') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}

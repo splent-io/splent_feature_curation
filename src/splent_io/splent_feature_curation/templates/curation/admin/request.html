@@ -1,0 +1,110 @@
+{% extends shell('app') %}
+
+{% block title %}{{ _(item.kind_label()) }} · {{ dataset.ds_meta_data.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column align-items-start gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-0">{{ dataset.ds_meta_data.title }}</h1>
+        <p class="text-muted mb-0">
+            {% if item.get_kind() == RequestKind.PUBLICATION %}
+                {{ _('Sent to be published by %(email)s on %(date)s.', email=(item.requested_by.email if item.requested_by else '—'), date=item.requested_at.strftime('%Y-%m-%d %H:%M')) }}
+            {% else %}
+                {{ _('Its owner, %(email)s, asked for its withdrawal on %(date)s.', email=(item.requested_by.email if item.requested_by else '—'), date=item.requested_at.strftime('%Y-%m-%d %H:%M')) }}
+            {% endif %}
+        </p>
+    </div>
+    <a href="{{ url_for('curation.admin_queue') }}" class="btn btn-outline-secondary">← {{ _('Back to the queue') }}</a>
+</div>
+
+{% include "curation/admin/_flashes.html" %}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">{{ _('Dataset') }}</dt>
+            <dd class="col-sm-9">{% include "curation/admin/_dataset_link.html" %} <span class="badge bg-light text-dark">{{ dataset.status }}</span></dd>
+            <dt class="col-sm-3">{{ _('Description') }}</dt>
+            <dd class="col-sm-9 small">{{ dataset.ds_meta_data.description | striptags | truncate(600) }}</dd>
+            <dt class="col-sm-3">{{ _('Authors') }}</dt>
+            <dd class="col-sm-9 small">{{ dataset.public_authors() | map(attribute='name') | join('; ') or _('Anonymous') }}</dd>
+            <dt class="col-sm-3">{{ _('Files') }}</dt>
+            <dd class="col-sm-9 small">{{ dataset.files() | map(attribute='name') | join(', ') or '—' }}</dd>
+            {% if item.reason %}
+            <dt class="col-sm-3">{{ _('Why, says its owner') }}</dt>
+            <dd class="col-sm-9">{{ item.reason }}</dd>
+            {% endif %}
+        </dl>
+    </div>
+</div>
+
+{% if item.is_pending() %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <form method="POST" action="{{ url_for('curation.admin_approve', request_id=item.id) }}" class="card h-100">
+            <div class="card-body">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <h2 class="h5">{{ _('Approve') }}</h2>
+                {% if item.get_kind() == RequestKind.PUBLICATION %}
+                <p class="small text-muted">{{ _('It is published as it was sent, and gets an identifier nobody can take back.') }}</p>
+                {% else %}
+                <p class="small text-muted">{{ _('It is withdrawn: its DOI stays, and its tombstone shows how to cite it and why it went. This cannot be undone.') }}</p>
+                <div class="mb-3">
+                    <label class="form-label" for="approveCode">{{ _('Kind of reason') }}</label>
+                    <select class="form-select" name="code" id="approveCode">
+                        {% for code, label in withdrawal_reasons %}
+                        <option value="{{ code }}"{% if code == item.withdrawal_code %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text">{{ _('A copyright claim or personal data answer 451, unavailable for legal reasons.') }}</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="approveReason">{{ _('Reason, as the tombstone shows it') }}</label>
+                    <textarea class="form-control" name="reason" id="approveReason" rows="3" maxlength="500">{{ item.reason or '' }}</textarea>
+                </div>
+                {% endif %}
+                <div class="mb-3">
+                    <label class="form-label" for="approveNote">{{ _('A word for its owner (optional)') }}</label>
+                    <textarea class="form-control" name="note" id="approveNote" rows="2" maxlength="500"></textarea>
+                </div>
+                <button type="submit" class="btn btn-success">{{ _('Approve') }}</button>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-6">
+        <form method="POST" action="{{ url_for('curation.admin_reject', request_id=item.id) }}" class="card h-100">
+            <div class="card-body">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <h2 class="h5">{{ _('Reject') }}</h2>
+                <p class="small text-muted">
+                    {% if item.get_kind() == RequestKind.PUBLICATION %}
+                        {{ _('It goes back to a draft its owner changes and sends again.') }}
+                    {% else %}
+                        {{ _('It stays published.') }}
+                    {% endif %}
+                </p>
+                <div class="mb-3">
+                    <label class="form-label" for="rejectNote">{{ _('Why, for its owner') }}</label>
+                    <textarea class="form-control" name="note" id="rejectNote" rows="3" maxlength="500" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-danger">{{ _('Reject') }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-secondary">
+    {{ _(item.status_label()) }}{% if item.decided_by %} · {{ item.decided_by.email }}{% endif %}{% if item.decided_at %} · {{ item.decided_at.strftime('%Y-%m-%d %H:%M') }}{% endif %}
+    {% if item.decision_note %}<div class="small mt-1">{{ item.decision_note }}</div>{% endif %}
+</div>
+{% endif %}
+
+{% if earlier %}
+<h2 class="h5 mt-4">{{ _('Earlier requests about it') }}</h2>
+<ul class="list-unstyled small">
+    {% for other in earlier %}
+    <li>{{ _(other.kind_label()) }} · {{ _(other.status_label()) }} · {{ other.requested_at.strftime('%Y-%m-%d') }}{% if other.decision_note %}: {{ other.decision_note }}{% endif %}</li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

@@ -1,19 +1,24 @@
-"""
-Signals for splent_feature_curation.
+"""What curation hears from dataset (PB-8): a dataset the hub's policy sent
+to review opens its request, and one its owner took back closes it. The
+datasets stay the truth, so a request a lost signal did not open or close
+is put right when the queue is read (CurationService.pending)."""
 
-Use ``define_signal`` to declare signals this feature emits.
-Use ``connect_signal`` to listen to signals from other features.
+import logging
 
-Examples::
+from splent_framework.signals.signal_utils import connect_signal
 
-    # Define a signal (this feature emits it):
-    from splent_framework.signals.signal_utils import define_signal
-    item_created = define_signal("item-created", "splent_feature_curation")
+logger = logging.getLogger(__name__)
 
-    # Connect to a signal from another feature:
-    from splent_framework.signals.signal_utils import connect_signal
 
-    @connect_signal("user-registered", "splent_feature_curation")
-    def on_user_registered(sender, user, **kwargs):
-        pass
-"""
+@connect_signal("dataset-submitted", "splent_feature_curation")
+def open_the_review(sender, dataset, **kwargs):
+    from splent_io.splent_feature_curation.services import CurationService
+
+    CurationService().open_publication_review(dataset)
+
+
+@connect_signal("dataset-submission-cancelled", "splent_feature_curation")
+def close_the_review(sender, dataset, **kwargs):
+    from splent_io.splent_feature_curation.services import CurationService
+
+    CurationService().cancel_publication_review(dataset)

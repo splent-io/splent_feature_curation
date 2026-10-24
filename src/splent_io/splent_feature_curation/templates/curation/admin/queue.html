@@ -1,0 +1,79 @@
+{% extends shell('app') %}
+
+{% block title %}{{ _('Curation') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column align-items-start gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-0">{{ _('Curation') }}</h1>
+        <p class="text-muted mb-0">{{ _('What waits for a curator: the datasets sent to be published by accounts the hub does not trust yet, and the withdrawals their owners ask for. Each decision is mailed to the owner.') }}</p>
+    </div>
+</div>
+
+{% include "curation/admin/_flashes.html" %}
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h2 class="card-title h5 mb-0">{{ _('Waiting') }} <span class="badge bg-secondary">{{ pending | length }}</span></h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Request') }}</th>
+                    <th scope="col">{{ _('Dataset') }}</th>
+                    <th scope="col">{{ _('Asked by') }}</th>
+                    <th scope="col">{{ _('Since') }}</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in pending %}
+                <tr>
+                    <td>
+                        <span class="badge {{ 'bg-primary' if item.get_kind() == RequestKind.PUBLICATION else 'bg-danger' }}">{{ _(item.kind_label()) }}</span>
+                        {% if item.reason %}<div class="text-muted small text-truncate" style="max-width:24rem">{{ item.reason }}</div>{% endif %}
+                    </td>
+                    <td>{% with dataset = item.dataset %}{% include "curation/admin/_dataset_link.html" %}{% endwith %}</td>
+                    <td class="small">{{ item.requested_by.email if item.requested_by else '—' }}</td>
+                    <td class="text-muted small text-nowrap">{{ item.requested_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('curation.admin_request', request_id=item.id) }}" class="btn btn-sm btn-primary">{{ _('Review') }}</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-muted">{{ _('Nothing waits for review.') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title h5 mb-0">{{ _('Latest decisions') }}</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <tbody>
+                {% for item in history %}
+                <tr>
+                    <td><span class="badge bg-light text-dark">{{ _(item.kind_label()) }}</span></td>
+                    <td>{% with dataset = item.dataset %}{% include "curation/admin/_dataset_link.html" %}{% endwith %}</td>
+                    <td><span class="badge {{ {'approved': 'bg-success', 'rejected': 'bg-danger'}.get(item.status, 'bg-secondary') }}">{{ _(item.status_label()) }}</span></td>
+                    <td class="small">{{ item.decided_by.email if item.decided_by else '—' }}</td>
+                    <td class="text-muted small text-nowrap">{{ item.decided_at.strftime('%Y-%m-%d %H:%M') if item.decided_at else '' }}</td>
+                    <td class="text-muted small">{{ item.decision_note or '' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td class="text-muted">{{ _('No decisions yet.') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

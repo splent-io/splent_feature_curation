@@ -1,0 +1,7 @@
+{#- Where a reviewer reads the dataset a request is about: its landing once
+    it is published (or its tombstone), its page while it waits. -#}
+{%- if dataset.is_synchronized() -%}
+<a href="{{ dataset.get_uvlhub_doi_path() }}" target="_blank" rel="noopener">{{ dataset.ds_meta_data.title }}</a>
+{%- else -%}
+<a href="{{ url_for('dataset.get_unsynchronized_dataset', dataset_id=dataset.id) }}" target="_blank" rel="noopener">{{ dataset.ds_meta_data.title }}</a>
+{%- endif -%}

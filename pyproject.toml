@@ -5,6 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "splent_feature_curation"
 version = "0.0.1"
+description = "The review queue of a hub: the datasets its policy sends to review before they are published, and the withdrawals their owners ask for"
 readme = "README.md"
 requires-python = ">=3.13"
 # The license of the SPLENT catalog. COPYING.LESSER and COPYING hold its
@@ -13,7 +14,12 @@ license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 
 dependencies = [
-
+    # Access policies, which decide who opens the review screens, and the
+    # menu registry's badges came in 1.20.0; the task executor the
+    # publication of an approved dataset runs on, in 1.21.0. Typed
+    # parameters ([tool.splent.config_schema]) are read from 1.22.0, and an
+    # older framework leaves them to config.py.
+    "splent_framework>=1.21.0",
 ]
 
 [tool.setuptools]
@@ -46,39 +52,42 @@ exclude = ["*.tests", "*.tests.*"]
 [tool.splent]
 cli_version = "1.42.0"
 
-# ── Feature Contract ──────────────────────────────────────────────────────────
-# Declares what this feature provides to and requires from the product.
-# Used by `splent feature:check` and `splent product:derive` for validation.
+# ── Feature Contract (auto-generated) ────────────────────────────────────────
+# Run `splent feature:contract --write` to refresh it from the source.
+# A refresh keeps description, category, tags, env,
+# requires.features_manual (dependencies invisible to static analysis),
+# requires.features_optional (what the scan infers is added to it)
+# and provides.routes_manual (routes built from configuration at
+# registration time, which have no literal path to find in source).
 [tool.splent.contract]
-description = "curation feature"
+description = "The review queue of a hub (GV-2): the datasets a curated policy sends to review before they are published, and the withdrawals their owners ask for, approved or rejected with a note the owner is mailed; and the rule of which accounts publish without review"
+archetype = "full"
+category = "governance"
+tags = ["curation", "review", "publication", "withdrawal", "governance"]
 
 [tool.splent.contract.provides]
-# Routes exposed by this feature
-routes = ["/curation"]
-# Blueprint names registered into Flask
+routes     = ["/admin/curation", "/admin/curation/<int:request_id>", "/admin/curation/<int:request_id>/approve", "/admin/curation/<int:request_id>/reject", "/datasets/<int:dataset_id>/withdrawal-request", "/datasets/<int:dataset_id>/withdrawal-request/cancel"]
 blueprints = ["curation_bp"]
-# SQLAlchemy models introduced by this feature
-models = []
-# CLI commands added by this feature
-commands = []
+models     = ["CurationRequest"]
+commands   = []
+hooks      = ["dataset.view.actions"]
+services   = ["CurationService"]
+signals    = []
+translations = []
+docker     = []
 
 [tool.splent.contract.requires]
-# Other SPLENT features this feature depends on (e.g. ["auth", "mail"])
-features = []
-# Environment variables this feature expects to be set. The app.config
-# keys it reads and sets nowhere go to config_keys, which feature:contract
-# writes when there is one
-env_vars = []
+features = ["auth", "dataset>=0.8.0"]
+features_optional = ["mail"]
+env_vars = ["CURATION_NOTIFY_REVIEWERS", "CURATION_REVIEWER_ROLES", "CURATION_TRUSTED_ACCOUNTS"]
+signals  = ["dataset-submission-cancelled", "dataset-submitted"]
 
-# ── Extension points ──────────────────────────────────────────────────────────
-# Declares what other features can override or extend via refinement.
-# See: splent feature:xray
 [tool.splent.contract.extensible]
-services = []
-templates = []
-models = []
-hooks = []
-routes = false
+services  = ["CurationService"]
+templates = ["curation/admin/queue.html", "curation/admin/request.html", "hooks/withdrawal_request.html"]
+models    = ["CurationRequest"]
+hooks     = ["dataset.view.actions"]
+routes    = true
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 # What this feature reads from the environment, and what it falls back to.
@@ -97,4 +106,28 @@ routes = false
 # Keys ending in _HOST_PORT get the product's port offset, so two products
 # can run at once.
 [tool.splent.config]
-# CURATION_EXAMPLE = "value"
+# Which accounts publish without review where dataset's
+# DATASET_PUBLISH_POLICY is curated (D4): "none", no account, every
+# publication is reviewed; "published", an account with a dataset published
+# on the hub; "carried_over", an account carried over from an older site
+# (auth's account_origin) with a dataset published, the history uvlhub 2.12
+# gave it. An account one of whose datasets was withdrawn as spam or malware
+# is never trusted, and a reviewer always is.
+CURATION_TRUSTED_ACCOUNTS = "published"
+# The roles of the accounts that review: they see the queue in the panel,
+# read what waits for review, and approve or reject it.
+CURATION_REVIEWER_ROLES = ["admin"]
+# Whether the reviewers are mailed when something new waits for them. The
+# owner is mailed every decision either way, when the product has mail.
+CURATION_NOTIFY_REVIEWERS = true
+
+# ── Parameters ────────────────────────────────────────────────────────────────
+# The type of each key above, which product:validate checks a product's
+# value against and the framework (1.22.0 and later) resolves at boot:
+# default < product < environment, a value of the wrong type stopping the
+# start instead of falling back to the default. derivation: the product
+# decides it, and an environment that changes it is drift.
+[tool.splent.config_schema]
+CURATION_TRUSTED_ACCOUNTS = { type = "enum", choices = ["none", "published", "carried_over"], bind = "derivation", help = "Which accounts publish without review on a curated hub: none, those with a published dataset, or those carried over from an older site with one (D4)." }
+CURATION_REVIEWER_ROLES = { type = "list", choices = ["admin", "staff"], bind = "derivation", help = "Roles of the accounts that review publications and withdrawals." }
+CURATION_NOTIFY_REVIEWERS = { type = "bool", bind = "derivation", help = "Whether the reviewers are mailed when something new waits for them." }
