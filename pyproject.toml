@@ -8,17 +8,10 @@ version = "0.1.1"
 description = "The review queue of a hub: the datasets its policy sends to review before they are published, and the withdrawals their owners ask for"
 readme = "README.md"
 requires-python = ">=3.13"
-# The license of the SPLENT catalog. COPYING.LESSER and COPYING hold its
-# text; replace them and this line to publish under another license.
 license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 
 dependencies = [
-    # Access policies, which decide who opens the review screens, and the
-    # menu registry's badges came in 1.20.0; the task executor the
-    # publication of an approved dataset runs on, in 1.21.0. Typed
-    # parameters ([tool.splent.config_schema]) are read from 1.22.0, and an
-    # older framework leaves them to config.py.
     "splent_framework>=1.21.0",
 ]
 
@@ -30,11 +23,6 @@ include-package-data = true
 where = ["src"]
 exclude = ["*.tests", "*.tests.*"]
 
-# The files the package carries besides its modules. MANIFEST.in, which
-# feature:sync-template rewrites, ships the assets, templates, translations
-# and migrations. This table is the feature's own: a file type only this
-# feature ships (a runtime, the wheels it installs) goes here and survives
-# the sync. The licenses of what is vendored are in both.
 [tool.setuptools.package-data]
 "splent_io.splent_feature_curation" = [
     "assets/vendor/**/LICENSE*",
@@ -52,13 +40,6 @@ exclude = ["*.tests", "*.tests.*"]
 [tool.splent]
 cli_version = "1.42.0"
 
-# ── Feature Contract (auto-generated) ────────────────────────────────────────
-# Run `splent feature:contract --write` to refresh it from the source.
-# A refresh keeps description, category, tags, env,
-# requires.features_manual (dependencies invisible to static analysis),
-# requires.features_optional (what the scan infers is added to it)
-# and provides.routes_manual (routes built from configuration at
-# registration time, which have no literal path to find in source).
 [tool.splent.contract]
 description = "The review queue of a hub (GV-2): the datasets a curated policy sends to review before they are published, and the withdrawals their owners ask for, approved or rejected with a note the owner is mailed; and the rule of which accounts publish without review"
 archetype = "full"
@@ -89,22 +70,6 @@ models    = ["CurationRequest"]
 hooks     = ["dataset.view.actions"]
 routes    = true
 
-# ── Configuration ─────────────────────────────────────────────────────────────
-# What this feature reads from the environment, and what it falls back to.
-# One line per variable, the value being the default.
-#
-# This is where a default belongs, whether or not the feature ships a
-# container: docker/.env.example only exists for features that bring a
-# service, and a setting is not infrastructure. A product overrides any of
-# these in its own [tool.splent.config]; it never copies the ones it agrees
-# with. `splent product:env --merge` and `splent product:build` both read
-# this, so dev and deploy see the same values.
-#
-# Types map to what an env file can hold: true becomes "true", a list
-# becomes a comma separated string. A table, a list of tables and a list
-# item with a comma cannot, and stop the merge: write one key per value.
-# Keys ending in _HOST_PORT get the product's port offset, so two products
-# can run at once.
 [tool.splent.config]
 # Which accounts publish without review where dataset's
 # DATASET_PUBLISH_POLICY is curated (D4): "none", no account, every
@@ -121,12 +86,6 @@ CURATION_REVIEWER_ROLES = ["admin"]
 # owner is mailed every decision either way, when the product has mail.
 CURATION_NOTIFY_REVIEWERS = true
 
-# ── Parameters ────────────────────────────────────────────────────────────────
-# The type of each key above, which product:validate checks a product's
-# value against and the framework (1.22.0 and later) resolves at boot:
-# default < product < environment, a value of the wrong type stopping the
-# start instead of falling back to the default. derivation: the product
-# decides it, and an environment that changes it is drift.
 [tool.splent.config_schema]
 CURATION_TRUSTED_ACCOUNTS = { type = "enum", choices = ["none", "published", "carried_over"], bind = "derivation", help = "Which accounts publish without review on a curated hub: none, those with a published dataset, or those carried over from an older site with one (D4)." }
 CURATION_REVIEWER_ROLES = { type = "list", choices = ["admin", "staff"], bind = "derivation", help = "Roles of the accounts that review publications and withdrawals." }
