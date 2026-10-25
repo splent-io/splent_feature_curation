@@ -25,7 +25,10 @@
             <dt class="col-sm-3">{{ _('Dataset') }}</dt>
             <dd class="col-sm-9">{% include "curation/admin/_dataset_link.html" %} <span class="badge bg-light text-dark">{{ dataset.status }}</span></dd>
             <dt class="col-sm-3">{{ _('Description') }}</dt>
-            <dd class="col-sm-9 small">{{ dataset.ds_meta_data.description | striptags | truncate(600) }}</dd>
+            {#- Its words, dataset's description_text (0.13.0): stripping the tags
+                left a Markdown description's asterisks and hashes in. -#}
+            {% set meta = dataset.ds_meta_data %}
+            <dd class="col-sm-9 small">{{ (meta.description_text if meta.description_text is defined else meta.description | striptags) | truncate(600) }}</dd>
             <dt class="col-sm-3">{{ _('Authors') }}</dt>
             <dd class="col-sm-9 small">{{ dataset.public_authors() | map(attribute='name') | join('; ') or _('Anonymous') }}</dd>
             <dt class="col-sm-3">{{ _('Files') }}</dt>

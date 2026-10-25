@@ -89,6 +89,26 @@ def test_a_curator_approves_from_its_page(test_client, waiting, login, provider)
         assert db.session.get(DataSet, dataset_id).status == "published"
 
 
+def test_a_markdown_description_reads_as_its_words(test_client, waiting, login):
+    """The request page says what a description says: stripping the tags of
+    a Markdown one left its asterisks and hashes in, so it reads dataset's
+    description_text (0.13.0) instead."""
+    request_id, dataset_id = waiting
+    with test_client.application.app_context():
+        meta = db.session.get(DataSet, dataset_id).ds_meta_data
+        if not hasattr(meta, "description_text"):
+            pytest.skip("a dataset older than 0.13.0 keeps no Markdown")
+        meta.description = "## Cars\n\nSome **bold** models"
+        meta.description_format = "markdown"
+        db.session.commit()
+    login("curator@example.com")
+
+    body = test_client.get(f"/admin/curation/{request_id}").data.decode()
+
+    assert "Some bold models" in body
+    assert "**" not in body and "## Cars" not in body
+
+
 def test_a_rejection_without_why_is_refused_on_its_page(test_client, waiting, login):
     request_id, dataset_id = waiting
     login("curator@example.com")
