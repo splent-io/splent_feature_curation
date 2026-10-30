@@ -1,5 +1,4 @@
 {#- The owner of a published dataset asks for its withdrawal (curation). -#}
-{% from "dataset/_icons.html" import icon %}
 {% if pending %}
 <span class="badge text-bg-warning align-self-center" title="{{ _('A curator decides on it') }}">{{ _('Withdrawal asked for') }}</span>
 <form method="POST" action="{{ url_for('curation.cancel_withdrawal_request', dataset_id=dataset.id) }}" class="d-inline">
