@@ -6,7 +6,9 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from splent_framework.params.schema import ParamError, parse_schema
+from flask import Flask
+from splent_framework.params import runtime
+from splent_framework.params.schema import ParamError, parse_schema, read_pyproject
 
 from splent_io import splent_feature_curation
 from splent_io.splent_feature_curation import config
@@ -49,7 +51,7 @@ def test_the_trust_rules_are_the_services(declared):
     trusted = declared.get("CURATION_TRUSTED_ACCOUNTS")
 
     assert set(trusted.choices) == {TRUST_NONE, TRUST_PUBLISHED, TRUST_CARRIED_OVER}
-    assert trusted.default == TRUST_PUBLISHED == config.DEFAULT_TRUSTED_ACCOUNTS
+    assert trusted.default == TRUST_PUBLISHED
 
 
 @pytest.mark.parametrize(
@@ -65,17 +67,23 @@ def test_a_value_the_schema_refuses(declared, key, value):
         declared.get(key).convert(value)
 
 
-def test_config_reads_the_same_defaults(monkeypatch):
+def test_the_framework_resolves_them_typed(monkeypatch):
+    """config.py reads nothing: the framework puts every key in app.config,
+    typed, the environment's value over the default."""
     for key in ("CURATION_TRUSTED_ACCOUNTS", "CURATION_REVIEWER_ROLES"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("CURATION_NOTIFY_REVIEWERS", "false")
+    app = Flask(__name__)
+    registry = runtime.ParamRegistry()
+    registry.add(
+        read_pyproject("splent_feature_curation", tomllib.loads(PYPROJECT.read_text()))
+    )
+    app.extensions[runtime.PARAMS_KEY] = registry
 
-    class App:
-        config = {}
+    config.inject_config(app)
+    runtime.resolve_feature(app, "splent_io.splent_feature_curation")
 
-    config.inject_config(App)
-
-    assert App.config == {
+    assert {key: app.config[key] for key in registry.declared("curation").params} == {
         "CURATION_TRUSTED_ACCOUNTS": "published",
         "CURATION_REVIEWER_ROLES": ["admin"],
         "CURATION_NOTIFY_REVIEWERS": False,
