@@ -18,10 +18,11 @@ the requests and who decided them, never a dataset's state.
 
 import logging
 
-from flask import current_app, url_for
+from flask import current_app
 from sqlalchemy.exc import IntegrityError
 from splent_framework.services.BaseService import BaseService
 from splent_framework.services.service_locator import service_proxy
+from splent_framework.urls import external_url_for
 
 from splent_io.splent_feature_auth.models import User
 from splent_io.splent_feature_dataset.fair_metadata import site_publisher
@@ -441,6 +442,6 @@ def _link(endpoint, **values) -> str | None:
     """An absolute link for a mail, or None where none can be built (a
     command without SERVER_NAME)."""
     try:
-        return url_for(endpoint, _external=True, **values)
+        return external_url_for(endpoint, **values)
     except RuntimeError:
         return None
