@@ -8,9 +8,9 @@
         <h1 class="h3 mb-0">{{ dataset.ds_meta_data.title }}</h1>
         <p class="text-muted mb-0">
             {% if item.get_kind() == RequestKind.PUBLICATION %}
-                {{ _('Sent to be published by %(email)s on %(date)s.', email=(item.requested_by.email if item.requested_by else '—'), date=item.requested_at.strftime('%Y-%m-%d %H:%M')) }}
+                {{ _('Sent to be published by %(email)s on %(date)s.', email=(item.requested_by.email if item.requested_by else _('an account since deleted')), date=item.requested_at | datetime) }}
             {% else %}
-                {{ _('Its owner, %(email)s, asked for its withdrawal on %(date)s.', email=(item.requested_by.email if item.requested_by else '—'), date=item.requested_at.strftime('%Y-%m-%d %H:%M')) }}
+                {{ _('Its owner, %(email)s, asked for its withdrawal on %(date)s.', email=(item.requested_by.email if item.requested_by else _('an account since deleted')), date=item.requested_at | datetime) }}
             {% endif %}
         </p>
     </div>
@@ -97,7 +97,7 @@
 </div>
 {% else %}
 <div class="alert alert-secondary">
-    {{ _(item.status_label()) }}{% if item.decided_by %} · {{ item.decided_by.email }}{% endif %}{% if item.decided_at %} · {{ item.decided_at.strftime('%Y-%m-%d %H:%M') }}{% endif %}
+    {{ _(item.status_label()) }}{% if item.decided_by %} · {{ item.decided_by.email }}{% endif %}{% if item.decided_at %} · {{ item.decided_at | time_tag(with_time=True) }}{% endif %}
     {% if item.decision_note %}<div class="small mt-1">{{ item.decision_note }}</div>{% endif %}
 </div>
 {% endif %}
@@ -106,7 +106,7 @@
 <h2 class="h5 mt-4">{{ _('Earlier requests about it') }}</h2>
 <ul class="list-unstyled small">
     {% for other in earlier %}
-    <li>{{ _(other.kind_label()) }} · {{ _(other.status_label()) }} · {{ other.requested_at.strftime('%Y-%m-%d') }}{% if other.decision_note %}: {{ other.decision_note }}{% endif %}</li>
+    <li>{{ _(other.kind_label()) }} · {{ _(other.status_label()) }} · {{ other.requested_at | time_tag }}{% if other.decision_note %} · {{ other.decision_note }}{% endif %}</li>
     {% endfor %}
 </ul>
 {% endif %}

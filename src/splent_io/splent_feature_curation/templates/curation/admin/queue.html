@@ -36,7 +36,7 @@
                     </td>
                     <td>{% with dataset = item.dataset %}{% include "curation/admin/_dataset_link.html" %}{% endwith %}</td>
                     <td class="small">{{ item.requested_by.email if item.requested_by else '—' }}</td>
-                    <td class="text-muted small text-nowrap">{{ item.requested_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td class="text-muted small text-nowrap">{{ item.requested_at | time_tag(with_time=True) }}</td>
                     <td class="text-end">
                         <a href="{{ url_for('curation.admin_request', request_id=item.id) }}" class="btn btn-sm btn-primary">{{ _('Review') }}</a>
                     </td>
@@ -64,7 +64,7 @@
                     <td>{% with dataset = item.dataset %}{% include "curation/admin/_dataset_link.html" %}{% endwith %}</td>
                     <td><span class="badge {{ {'approved': 'bg-success', 'rejected': 'bg-danger'}.get(item.status, 'bg-secondary') }}">{{ _(item.status_label()) }}</span></td>
                     <td class="small">{{ item.decided_by.email if item.decided_by else '—' }}</td>
-                    <td class="text-muted small text-nowrap">{{ item.decided_at.strftime('%Y-%m-%d %H:%M') if item.decided_at else '' }}</td>
+                    <td class="text-muted small text-nowrap">{{ item.decided_at | time_tag(with_time=True) }}</td>
                     <td class="text-muted small">{{ item.decision_note or '' }}</td>
                 </tr>
                 {% else %}
