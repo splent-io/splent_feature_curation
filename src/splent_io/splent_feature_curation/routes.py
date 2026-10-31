@@ -12,6 +12,7 @@ CURATION_REVIEWER_ROLES, and role_required() refuses everybody else.
 """
 
 from flask import abort, flash, redirect, render_template, request, url_for
+from flask_babel import gettext as _
 from flask_login import current_user
 from splent_framework.decorators.decorators import role_required
 
@@ -114,7 +115,7 @@ def admin_reject(request_id):
     except CurationError as exc:
         flash(str(exc), "danger")
         return redirect(url_for("curation.admin_request", request_id=request_id))
-    flash("Rejected: its owner is told why.", "success")
+    flash(_("Rejected: its owner is told why."), "success")
     return redirect(url_for("curation.admin_queue"))
 
 
@@ -153,8 +154,10 @@ def request_withdrawal(dataset_id):
         flash(str(exc), "danger")
     else:
         flash(
-            "Its withdrawal was asked for: a curator decides on it, and you are "
-            "told by mail.",
+            _(
+                "Its withdrawal was asked for: a curator decides on it, and you are "
+                "told by mail."
+            ),
             "success",
         )
     return _back_to(dataset)
@@ -171,5 +174,5 @@ def cancel_withdrawal_request(dataset_id):
     except CurationError as exc:
         flash(str(exc), "danger")
     else:
-        flash("You took the request back: the dataset stays published.", "success")
+        flash(_("You took the request back: the dataset stays published."), "success")
     return _back_to(dataset)
