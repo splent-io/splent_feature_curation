@@ -51,7 +51,7 @@ TRUST_PUBLISHED = "published"
 TRUST_CARRIED_OVER = "carried_over"
 
 #: What auth calls an account carried over from an older site
-#: (User.account_origin), uvlhub 2.12's.
+#: (User.account_origin).
 ORIGIN_CARRIED_OVER = "legacy_v2"
 
 #: The reasons a withdrawal says a dataset was abuse: its owner is never

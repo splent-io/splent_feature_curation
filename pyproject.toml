@@ -76,8 +76,8 @@ routes    = true
 # DATASET_PUBLISH_POLICY is curated (D4): "none", no account, every
 # publication is reviewed; "published", an account with a dataset published
 # on the hub; "carried_over", an account carried over from an older site
-# (auth's account_origin) with a dataset published, the history uvlhub 2.12
-# gave it. An account one of whose datasets was withdrawn as spam or malware
+# (auth's account_origin) with a dataset published, the history the older
+# site gave it. An account one of whose datasets was withdrawn as spam or malware
 # is never trusted, and a reviewer always is.
 CURATION_TRUSTED_ACCOUNTS = "published"
 # The roles of the accounts that review: they see the queue in the panel,

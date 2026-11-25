@@ -40,8 +40,8 @@ def test_a_new_account_is_not_trusted_and_one_with_a_published_dataset_is(
 def test_carried_over_trusts_only_the_accounts_with_history_from_the_older_site(
     test_client, make_user, make_published, trusting
 ):
-    """D4: "with history" is an account carried over from uvlhub 2.12 with a
-    dataset it published; an account opened here is reviewed whatever it
+    """D4: "with history" is an account carried over from the older site with
+    a dataset it published; an account opened here is reviewed whatever it
     published since."""
     trusting("carried_over")
     with test_client.application.app_context():

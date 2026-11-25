@@ -46,7 +46,7 @@ curated hub:
 |-------|---------|
 | `none` | no account: every publication is reviewed |
 | `published` (default) | an account with a dataset published on the hub |
-| `carried_over` | an account carried over from an older site (auth's `account_origin`) with a dataset published, the history uvlhub 2.12 gave it (D4) |
+| `carried_over` | an account carried over from an older site (auth's `account_origin`) with a dataset published, the history the older site gave it (D4) |
 
 Whatever the value, a curator is trusted, and an account one of whose
 datasets was withdrawn as spam or malware is not. A trusted account still
