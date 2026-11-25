@@ -38,7 +38,7 @@ def published(test_client, accounts, make_published):
 
     with test_client.application.app_context():
         dataset = make_published(db.session.get(User, accounts["owner"]))
-        return dataset.id, dataset.get_uvlhub_doi_path()
+        return dataset.id, dataset.landing_path()
 
 
 def _page(test_client, landing) -> str:

@@ -136,7 +136,7 @@ def _own_published_or_404(dataset_id) -> DataSet:
 
 
 def _back_to(dataset):
-    return redirect(dataset.get_uvlhub_doi_path())
+    return redirect(dataset.landing_path())
 
 
 @curation_bp.route("/datasets/<int:dataset_id>/withdrawal-request", methods=["POST"])
