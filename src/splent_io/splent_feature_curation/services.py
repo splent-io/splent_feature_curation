@@ -17,9 +17,11 @@ the requests and who decided them, never a dataset's state.
 """
 
 import logging
+from functools import wraps
 
 from flask import current_app
 from sqlalchemy.exc import IntegrityError
+from splent_framework.locks import lock
 from splent_framework.services.BaseService import BaseService
 from splent_framework.services.service_locator import service_proxy
 from splent_framework.urls import external_url_for
@@ -85,6 +87,18 @@ def is_reviewer(user) -> bool:
 
 def _note(text) -> str:
     return (text or "").strip()[:NOTE_LENGTH]
+
+
+def _one_at_a_time(decide):
+    """Two reviewers who decide on the same request at once: the second
+    waits, and finds it decided."""
+
+    @wraps(decide)
+    def run(self, request, *args, **kwargs):
+        with lock(f"curation:{getattr(request, 'id', None)}"):
+            return decide(self, request, *args, **kwargs)
+
+    return run
 
 
 class CurationService(BaseService):
@@ -266,6 +280,7 @@ class CurationService(BaseService):
 
     # ── The decisions ────────────────────────────────────────────────────
 
+    @_one_at_a_time
     def approve(self, request, reviewer, note=None, reason=None, code=None):
         """Approve ``request``. A publication is published as it was sent,
         in the background; a withdrawal withdraws the dataset, its
@@ -311,6 +326,7 @@ class CurationService(BaseService):
         self._tell_owner(request, state)
         return state
 
+    @_one_at_a_time
     def reject(self, request, reviewer, note):
         """Reject ``request``, saying why (``note``, which the owner is
         mailed). A publication goes back to a draft its owner changes and
