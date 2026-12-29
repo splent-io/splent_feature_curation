@@ -16,15 +16,10 @@ the owner is mailed, or until it no longer applies (cancelled: the owner
 took the dataset back to a draft, or the request back).
 """
 
-from datetime import datetime, timezone
 from enum import Enum
 
+from splent_framework.dates import utcnow
 from splent_framework.db import db
-
-
-def utcnow() -> datetime:
-    """Now, in UTC, without the zone, the way the DateTime columns keep it."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class RequestKind(str, Enum):

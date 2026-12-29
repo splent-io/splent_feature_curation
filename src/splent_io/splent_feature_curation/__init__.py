@@ -61,7 +61,3 @@ def _register_menu():
         badge=_pending_count,
         match=ADMIN_ENDPOINTS,
     )
-
-
-def inject_context_vars(app):
-    return {}
