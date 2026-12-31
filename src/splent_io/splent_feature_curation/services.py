@@ -26,7 +26,6 @@ from splent_framework.services.BaseService import BaseService
 from splent_framework.services.service_locator import service_proxy
 from splent_framework.urls import external_url_for
 
-from splent_io.splent_feature_auth.models import User
 from splent_io.splent_feature_dataset.fair_metadata import site_publisher
 from splent_io.splent_feature_dataset.models import (
     WITHDRAWAL_REASON_LABELS,
@@ -42,7 +41,11 @@ from splent_io.splent_feature_curation.models import (
     RequestStatus,
     utcnow,
 )
-from splent_io.splent_feature_curation.repositories import CurationRequestRepository
+from splent_io.splent_feature_curation.repositories import (
+    AccountRepository,
+    CurationRequestRepository,
+    DatasetRepository,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +107,8 @@ def _one_at_a_time(decide):
 class CurationService(BaseService):
     def __init__(self):
         super().__init__(CurationRequestRepository())
+        self.datasets = DatasetRepository()
+        self.accounts = AccountRepository()
 
     @property
     def session(self):
@@ -122,11 +127,7 @@ class CurationService(BaseService):
             return False
         if is_reviewer(user):
             return True
-        owned = DataSet.query.filter(DataSet.user_id == user.id)
-        if owned.filter(
-            DataSet.status == DatasetStatus.WITHDRAWN.value,
-            DataSet.withdrawal_reason.in_(ABUSE),
-        ).first():
+        if self.datasets.has_withdrawn_for(user.id, ABUSE):
             return False
         rule = current_app.config.get("CURATION_TRUSTED_ACCOUNTS") or TRUST_PUBLISHED
         if rule == TRUST_NONE:
@@ -135,8 +136,7 @@ class CurationService(BaseService):
             getattr(user, "account_origin", None) != ORIGIN_CARRIED_OVER
         ):
             return False
-        published = (DatasetStatus.PUBLISHED.value, DatasetStatus.SYNC_PENDING.value)
-        return owned.filter(DataSet.status.in_(published)).first() is not None
+        return self.datasets.has_published(user.id)
 
     # ── The queue ────────────────────────────────────────────────────────
 
@@ -167,7 +167,7 @@ class CurationService(BaseService):
         return self.repository.decided(HISTORY_LENGTH)
 
     def get(self, request_id: int) -> CurationRequest | None:
-        return self.session.get(CurationRequest, request_id)
+        return self.repository.get_by_id(request_id)
 
     def pending_withdrawal(self, dataset) -> CurationRequest | None:
         return self.repository.pending_for(dataset.id, RequestKind.WITHDRAWAL)
@@ -176,10 +176,7 @@ class CurationService(BaseService):
         return self.repository.of_dataset(dataset.id)
 
     def _adopt_submissions(self) -> None:
-        waiting = DataSet.query.filter(
-            DataSet.status == DatasetStatus.SUBMITTED.value
-        ).all()
-        for dataset in waiting:
+        for dataset in self.datasets.submitted():
             if self.repository.pending_for(dataset.id, RequestKind.PUBLICATION) is None:
                 self._open(RequestKind.PUBLICATION, dataset, dataset.user)
 
@@ -203,6 +200,14 @@ class CurationService(BaseService):
         if request is not None:
             self._close(request, RequestStatus.CANCELLED)
             self.session.commit()
+
+    def withdrawable(self, dataset_id: int, user) -> DataSet | None:
+        """The dataset ``dataset_id`` when ``user`` owns it and it is
+        published."""
+        dataset = self.datasets.get_by_id(dataset_id)
+        if dataset is None or dataset.user_id != user.id:
+            return None
+        return dataset if dataset.is_published() else None
 
     def request_withdrawal(self, dataset, user, reason, code=None) -> CurationRequest:
         """The owner of ``dataset``, published, asks for it to be withdrawn,
@@ -372,7 +377,7 @@ class CurationService(BaseService):
         addresses = sorted(
             {
                 account.email
-                for account in User.query.filter(User.role.in_(reviewer_roles()))
+                for account in self.accounts.with_role(reviewer_roles())
                 if account.email and account.active
             }
         )

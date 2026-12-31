@@ -1,9 +1,11 @@
 from splent_framework.repositories.BaseRepository import BaseRepository
+from splent_io.splent_feature_auth.models import User
 from splent_io.splent_feature_curation.models import (
     CurationRequest,
     RequestKind,
     RequestStatus,
 )
+from splent_io.splent_feature_dataset.models import DataSet, DatasetStatus
 
 
 class CurationRequestRepository(BaseRepository):
@@ -43,3 +45,39 @@ class CurationRequestRepository(BaseRepository):
             .order_by(self.model.requested_at.desc(), self.model.id.desc())
             .all()
         )
+
+
+class DatasetRepository(BaseRepository):
+    def __init__(self):
+        super().__init__(DataSet)
+
+    def submitted(self) -> list[DataSet]:
+        """Those that wait for review."""
+        return DataSet.query.filter(
+            DataSet.status == DatasetStatus.SUBMITTED.value
+        ).all()
+
+    def has_withdrawn_for(self, user_id: int, reasons) -> bool:
+        """Whether a dataset of ``user_id`` was withdrawn for one of
+        ``reasons``."""
+        withdrawn = DataSet.query.filter(
+            DataSet.user_id == user_id,
+            DataSet.status == DatasetStatus.WITHDRAWN.value,
+            DataSet.withdrawal_reason.in_(reasons),
+        )
+        return withdrawn.first() is not None
+
+    def has_published(self, user_id: int) -> bool:
+        published = (DatasetStatus.PUBLISHED.value, DatasetStatus.SYNC_PENDING.value)
+        owned = DataSet.query.filter(
+            DataSet.user_id == user_id, DataSet.status.in_(published)
+        )
+        return owned.first() is not None
+
+
+class AccountRepository(BaseRepository):
+    def __init__(self):
+        super().__init__(User)
+
+    def with_role(self, roles) -> list[User]:
+        return User.query.filter(User.role.in_(roles)).all()

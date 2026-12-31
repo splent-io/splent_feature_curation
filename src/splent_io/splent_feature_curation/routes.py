@@ -125,12 +125,8 @@ def admin_reject(request_id):
 def _own_published_or_404(dataset_id) -> DataSet:
     """The signed-in account's published dataset ``dataset_id``. Anything
     else is a 404, so an id gives nothing away."""
-    from splent_framework.db import db
-
-    dataset = db.session.get(DataSet, dataset_id)
-    if dataset is None or dataset.user_id != current_user.id:
-        abort(404)
-    if not dataset.is_published():
+    dataset = CurationService().withdrawable(dataset_id, current_user)
+    if dataset is None:
         abort(404)
     return dataset
 
